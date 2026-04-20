@@ -1,0 +1,5 @@
+window.APP_CONFIG = {
+  SUPABASE_URL: "https://vrjbdxpvchjagcycaofj.supabase.co",
+  SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZyamJkeHB2Y2hqYWdjeWNhb2ZqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0OTAzODQsImV4cCI6MjA5MjA2NjM4NH0.xCzOifby-SCjF2X5NChXq3HlEbHQF_nJdhQQe5Ifo_8",
+  GPAY_UPI_ID: "7822089785@kotak811"
+};

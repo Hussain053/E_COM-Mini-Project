@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkout | Elegance Perfumes</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+:root {
+  --gold: #c9a96e;
+  --gold-light: #e8d5b0;
+  --gold-dark: #9a7840;
+  --black: #080808;
+  --black-soft: #111;
+  --black-card: #141414;
+  --black-card2: #1a1a1a;
+  --white: #f8f5f0;
+  --white-dim: rgba(248,245,240,0.6);
+  --white-faint: rgba(248,245,240,0.12);
+  --error: #d4665a;
+  --success: #6aab7e;
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top right, rgba(201,169,110,0.09), transparent 30%),
+    radial-gradient(circle at bottom left, rgba(201,169,110,0.06), transparent 35%),
+    var(--black);
+  color: var(--white);
+  font-family: 'Jost', sans-serif;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+}
+
+a { color: inherit; }
+
+.page {
+  position: relative;
+  z-index: 1;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 42px 24px 72px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 34px;
+}
+
+.brand {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 28px;
+  letter-spacing: 0.12em;
+}
+
+.brand span { color: var(--gold); font-style: italic; }
+
+.back-link {
+  text-decoration: none;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold);
+  border: 1px solid rgba(201,169,110,0.26);
+  padding: 12px 18px;
+  transition: 0.2s ease;
+}
+
+.back-link:hover { background: rgba(201,169,110,0.08); border-color: var(--gold); }
+
+.hero {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 28px;
+}
+
+.panel {
+  background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.015));
+  border: 1px solid rgba(201,169,110,0.14);
+  border-radius: 24px;
+  padding: 28px;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.28);
+  backdrop-filter: blur(12px);
+}
+
+.eyebrow {
+  color: var(--gold);
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+
+.title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(38px, 5vw, 56px);
+  line-height: 0.95;
+  margin-bottom: 12px;
+}
+
+.sub {
+  color: var(--white-dim);
+  line-height: 1.8;
+  font-size: 14px;
+  max-width: 560px;
+}
+
+.stack {
+  display: grid;
+  gap: 22px;
+}
+
+.summary-card {
+  display: grid;
+  gap: 16px;
+}
+
+.summary-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.summary-title,
+.section-title {
+  font-size: 13px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.summary-items {
+  display: grid;
+  gap: 12px;
+}
+
+.summary-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+
+.summary-item:last-child { border-bottom: none; }
+
+.summary-name {
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+
+.summary-meta {
+  font-size: 12px;
+  color: var(--white-dim);
+  letter-spacing: 0.08em;
+}
+
+.summary-price {
+  white-space: nowrap;
+  color: var(--gold-light);
+}
+
+.total-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(201,169,110,0.08);
+  border: 1px solid rgba(201,169,110,0.16);
+  border-radius: 18px;
+  padding: 18px 20px;
+}
+
+.total-label {
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--white-dim);
+}
+
+.total-value {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 34px;
+  color: var(--gold-light);
+}
+
+.pay-grid {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.qr-wrap {
+  background: #f8f5f0;
+  border-radius: 22px;
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+}
+
+.qr-wrap img {
+  width: 100%;
+  max-width: 260px;
+  border-radius: 18px;
+  display: block;
+}
+
+.qr-caption {
+  color: #2d2112;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.payment-note {
+  display: grid;
+  gap: 14px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  border: 1px solid rgba(201,169,110,0.2);
+  padding: 10px 14px;
+  border-radius: 999px;
+  color: var(--white-dim);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
+.muted {
+  color: var(--white-dim);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.setup-warning {
+  background: rgba(212,102,90,0.08);
+  border: 1px solid rgba(212,102,90,0.24);
+  color: #f2c7c1;
+  border-radius: 16px;
+  padding: 16px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+}
+
+.field.full { grid-column: 1 / -1; }
+
+.field label {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--white-dim);
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  border: 1px solid rgba(201,169,110,0.18);
+  background: var(--black-card2);
+  color: var(--white);
+  border-radius: 16px;
+  padding: 14px 16px;
+  font: inherit;
+  outline: none;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.field textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+
+.field input:focus,
+.field textarea:focus { border-color: var(--gold); background: rgba(201,169,110,0.04); }
+
+.upload-box {
+  border: 1px dashed rgba(201,169,110,0.34);
+  border-radius: 20px;
+  padding: 22px;
+  background: rgba(255,255,255,0.02);
+  display: grid;
+  gap: 12px;
+}
+
+.upload-box input[type="file"] {
+  padding: 12px;
+  background: rgba(255,255,255,0.03);
+  border-radius: 14px;
+}
+
+.preview-card {
+  display: none;
+  gap: 12px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 18px;
+  padding: 16px;
+}
+
+.preview-card.show { display: grid; }
+
+.preview-card img {
+  width: 100%;
+  max-height: 260px;
+  object-fit: contain;
+  border-radius: 14px;
+  background: rgba(255,255,255,0.02);
+}
+
+.actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.primary-btn,
+.secondary-btn {
+  border: none;
+  cursor: pointer;
+  border-radius: 999px;
+  padding: 15px 22px;
+  font: inherit;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: 0.2s ease;
+}
+
+.primary-btn {
+  background: linear-gradient(135deg, var(--gold), var(--gold-light));
+  color: var(--black);
+  font-weight: 600;
+}
+
+.primary-btn:hover { transform: translateY(-1px); }
+.primary-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+.secondary-btn {
+  background: transparent;
+  color: var(--white);
+  border: 1px solid rgba(255,255,255,0.1);
+}
+
+.secondary-btn:hover { border-color: rgba(201,169,110,0.4); color: var(--gold-light); }
+
+.message {
+  display: none;
+  padding: 16px 18px;
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.message.show { display: block; }
+.message.error {
+  background: rgba(212,102,90,0.12);
+  border: 1px solid rgba(212,102,90,0.28);
+  color: #f4cbc6;
+}
+
+.message.success {
+  background: rgba(106,171,126,0.12);
+  border: 1px solid rgba(106,171,126,0.28);
+  color: #d6efdd;
+}
+
+.empty-state {
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--white-dim);
+  border: 1px dashed rgba(201,169,110,0.18);
+  border-radius: 22px;
+}
+
+.tiny {
+  font-size: 12px;
+  color: var(--white-dim);
+  line-height: 1.7;
+}
+
+footer {
+  margin-top: 26px;
+  border-top: 1px solid rgba(201,169,110,0.1);
+  padding: 24px 0 6px;
+  text-align: center;
+  background: rgba(255,255,255,0.02);
+}
+
+.footer-brand {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 28px;
+  letter-spacing: 0.12em;
+  margin-bottom: 8px;
+  color: var(--white);
+}
+
+.footer-copy {
+  color: var(--gold-light);
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 980px) {
+  .hero,
+  .pay-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .form-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .page { padding-inline: 16px; }
+  .topbar { flex-direction: column; align-items: flex-start; }
+  .panel { padding: 22px; border-radius: 20px; }
+  .title { font-size: 42px; }
+}
+</style>
+</head>
+<body>
+  <div class="page">
+    <div class="topbar">
+      <div class="brand">Elegance <span>Perfumes</span></div>
+      <a class="back-link" href="index.html">Back to Shop</a>
+    </div>
+
+    <div class="hero">
+      <div class="stack">
+        <div class="panel">
+          <div class="eyebrow">Secure Checkout</div>
+          <h1 class="title">Complete your order with GPay proof upload.</h1>
+          <p class="sub">
+            Scan the QR code, finish the payment in Google Pay, then upload the payment screenshot so your order can be verified from Supabase.
+          </p>
+        </div>
+
+        <div class="panel summary-card">
+          <div class="summary-head">
+            <div class="section-title">Order Summary</div>
+            <div class="pill" id="customerPill">Checking account...</div>
+          </div>
+
+          <div id="emptyState" class="empty-state" style="display:none;">
+            Your cart is empty. Add a fragrance first, then return here to complete payment.
+          </div>
+
+          <div id="summaryBlock">
+            <div class="summary-items" id="summaryItems"></div>
+            <div class="total-box">
+              <div>
+                <div class="total-label">Total To Pay</div>
+                <div class="tiny">UPI payment amount shown in INR for the checkout QR.</div>
+              </div>
+              <div class="total-value" id="summaryTotal">₹0.00</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="panel">
+          <div class="section-title" style="margin-bottom:18px;">Pay With Google Pay</div>
+          <div class="pay-grid">
+            <div class="qr-wrap">
+              <img id="qrImage" alt="Google Pay QR code">
+              <div class="qr-caption">
+                Scan in GPay<br>
+                <strong id="upiDisplay">your-upi-id@oksbi</strong>
+              </div>
+            </div>
+
+            <div class="payment-note">
+              <div class="pill" id="payablePill">Amount: ₹0.00</div>
+              <p class="muted">
+                After payment, upload the screenshot below with the transaction ID if available. This creates a proof record in Supabase so you can verify and fulfill orders manually.
+              </p>
+              <div class="setup-warning" id="setupWarning">
+                Replace the placeholder UPI ID inside <code>checkout.html</code> before going live. The page is ready for Supabase, but you also need the storage bucket and table from <code>supabase-setup.sql</code>.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="section-title" style="margin-bottom:18px;">Upload Payment Proof</div>
+          <form id="proofForm" class="stack">
+            <div class="form-grid">
+              <div class="field">
+                <label for="customerName">Full Name</label>
+                <input id="customerName" type="text" placeholder="Your full name" required>
+              </div>
+              <div class="field">
+                <label for="customerEmail">Email</label>
+                <input id="customerEmail" type="email" placeholder="you@example.com" required>
+              </div>
+              <div class="field">
+                <label for="customerPhone">Phone Number</label>
+                <input id="customerPhone" type="tel" placeholder="+91 98765 43210" required>
+              </div>
+              <div class="field">
+                <label for="transactionId">UPI Transaction ID</label>
+                <input id="transactionId" type="text" placeholder="Optional but recommended">
+              </div>
+              <div class="field full">
+                <label for="customerNote">Order Note</label>
+                <textarea id="customerNote" placeholder="Delivery note, fragrance preference, or anything helpful"></textarea>
+              </div>
+            </div>
+
+            <div class="upload-box">
+              <div class="field full">
+                <label for="paymentScreenshot">Payment Screenshot</label>
+                <input id="paymentScreenshot" type="file" accept="image/*" required>
+                <div class="tiny">Accepted: image files from your GPay confirmation screen.</div>
+              </div>
+
+              <div class="preview-card" id="previewCard">
+                <div class="tiny">Preview</div>
+                <img id="previewImage" alt="Payment proof preview">
+                <div class="tiny" id="previewMeta"></div>
+              </div>
+            </div>
+
+            <div class="message" id="formMessage"></div>
+
+            <div class="actions">
+              <div class="tiny">
+                Submission saves your proof in Supabase Storage and creates a pending record for review.
+              </div>
+              <button class="primary-btn" id="submitBtn" type="submit">Submit Payment Proof</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel" id="verificationPanel" style="display:none;">
+          <div class="section-title" style="margin-bottom:12px;">Verification Status</div>
+          <p class="muted">
+            Your payment is in verification stage. Once it is approved, you will see the updated status in <strong>My Orders</strong>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <div class="footer-brand">Elegance Perfumes</div>
+    <div class="footer-copy">Made by Hussain with support from the team · All rights reserved</div>
+  </footer>
+
+<script>
+const SUPABASE_URL = window.APP_CONFIG?.SUPABASE_URL;
+const SUPABASE_ANON_KEY = window.APP_CONFIG?.SUPABASE_ANON_KEY;
+const { createClient } = supabase;
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const PAYMENT_CONFIG = {
+  upiId: window.APP_CONFIG?.GPAY_UPI_ID,
+  merchantName: "Elegance Perfumes",
+  note: "Perfume Order",
+  currency: "INR",
+  storageBucket: "payment-proofs",
+  submissionTable: "payment_submissions"
+};
+
+let currentUser = null;
+let checkoutDraft = null;
+let previewObjectUrl = null;
+
+const summaryItemsEl = document.getElementById('summaryItems');
+const summaryTotalEl = document.getElementById('summaryTotal');
+const payablePillEl = document.getElementById('payablePill');
+const qrImageEl = document.getElementById('qrImage');
+const upiDisplayEl = document.getElementById('upiDisplay');
+const customerPillEl = document.getElementById('customerPill');
+const emptyStateEl = document.getElementById('emptyState');
+const summaryBlockEl = document.getElementById('summaryBlock');
+const setupWarningEl = document.getElementById('setupWarning');
+const formMessageEl = document.getElementById('formMessage');
+const previewCardEl = document.getElementById('previewCard');
+const previewImageEl = document.getElementById('previewImage');
+const previewMetaEl = document.getElementById('previewMeta');
+const paymentScreenshotEl = document.getElementById('paymentScreenshot');
+const submitBtnEl = document.getElementById('submitBtn');
+const verificationPanelEl = document.getElementById('verificationPanel');
+
+init();
+
+async function init() {
+  checkoutDraft = JSON.parse(localStorage.getItem('ep_checkout_draft') || 'null');
+
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session?.user) {
+    window.location.href = 'login.html';
+    return;
+  }
+
+  currentUser = session.user;
+  hydrateUser();
+  renderSummary();
+  renderQr();
+  bindEvents();
+}
+
+function hydrateUser() {
+  const userName = currentUser.user_metadata?.full_name || currentUser.email?.split('@')[0] || 'Signed in';
+  document.getElementById('customerName').value = currentUser.user_metadata?.full_name || '';
+  document.getElementById('customerEmail').value = currentUser.email || '';
+  customerPillEl.textContent = `Signed in as ${userName}`;
+}
+
+function bindEvents() {
+  paymentScreenshotEl.addEventListener('change', handlePreviewChange);
+  document.getElementById('proofForm').addEventListener('submit', handleSubmit);
+}
+
+function renderSummary() {
+  if (!checkoutDraft?.items?.length) {
+    emptyStateEl.style.display = 'block';
+    summaryBlockEl.style.display = 'none';
+    submitBtnEl.disabled = true;
+    return;
+  }
+
+  emptyStateEl.style.display = 'none';
+  summaryBlockEl.style.display = 'block';
+
+  summaryItemsEl.innerHTML = checkoutDraft.items.map(item => `
+    <div class="summary-item">
+      <div>
+        <div class="summary-name">${escapeHtml(item.name)}</div>
+        <div class="summary-meta">Qty ${item.qty} x ${formatCurrency(item.price)}</div>
+      </div>
+      <div class="summary-price">${formatCurrency(item.price * item.qty)}</div>
+    </div>
+  `).join('');
+
+  const total = Number(checkoutDraft.total || 0);
+  summaryTotalEl.textContent = formatInr(total);
+  payablePillEl.textContent = `Amount: ${formatInr(total)}`;
+}
+
+function renderQr() {
+  const total = Number(checkoutDraft?.total || 0).toFixed(2);
+  const upiLink = `upi://pay?pa=${encodeURIComponent(PAYMENT_CONFIG.upiId)}&pn=${encodeURIComponent(PAYMENT_CONFIG.merchantName)}&am=${encodeURIComponent(total)}&cu=${encodeURIComponent(PAYMENT_CONFIG.currency)}&tn=${encodeURIComponent(PAYMENT_CONFIG.note)}`;
+  qrImageEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=${encodeURIComponent(upiLink)}`;
+  upiDisplayEl.textContent = PAYMENT_CONFIG.upiId;
+
+  if (PAYMENT_CONFIG.upiId !== "your-upi-id@oksbi") {
+    setupWarningEl.style.display = 'none';
+  }
+}
+
+function handlePreviewChange(event) {
+  const file = event.target.files?.[0];
+  if (!file) {
+    hidePreview();
+    return;
+  }
+
+  if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+  previewObjectUrl = URL.createObjectURL(file);
+  previewImageEl.src = previewObjectUrl;
+  previewMetaEl.textContent = `${file.name} • ${Math.round(file.size / 1024)} KB`;
+  previewCardEl.classList.add('show');
+}
+
+function hidePreview() {
+  if (previewObjectUrl) {
+    URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl = null;
+  }
+  previewCardEl.classList.remove('show');
+  previewImageEl.removeAttribute('src');
+  previewMetaEl.textContent = '';
+}
+
+async function handleSubmit(event) {
+  event.preventDefault();
+  clearMessage();
+
+  if (!checkoutDraft?.items?.length) {
+    showMessage('Your cart is empty. Go back to the shop and add products first.', 'error');
+    return;
+  }
+
+  const screenshot = paymentScreenshotEl.files?.[0];
+  if (!screenshot) {
+    showMessage('Please upload the payment screenshot before submitting.', 'error');
+    return;
+  }
+
+  const customerName = document.getElementById('customerName').value.trim();
+  const customerEmail = document.getElementById('customerEmail').value.trim();
+  const customerPhone = document.getElementById('customerPhone').value.trim();
+  const transactionId = document.getElementById('transactionId').value.trim();
+  const customerNote = document.getElementById('customerNote').value.trim();
+
+  if (!customerName || !customerEmail || !customerPhone) {
+    showMessage('Please complete your name, email, and phone number.', 'error');
+    return;
+  }
+
+  setLoading(true);
+
+  try {
+    const fileExt = screenshot.name.includes('.') ? screenshot.name.split('.').pop() : 'png';
+    const safeBase = screenshot.name.replace(/[^a-zA-Z0-9.-]/g, '-').toLowerCase();
+    const filePath = `${currentUser.id}/${Date.now()}-${safeBase || `proof.${fileExt}`}`;
+
+    const { error: uploadError } = await sb.storage
+      .from(PAYMENT_CONFIG.storageBucket)
+      .upload(filePath, screenshot, {
+        cacheControl: '3600',
+        upsert: false
+      });
+
+    if (uploadError) throw uploadError;
+
+    const payload = {
+      user_id: currentUser.id,
+      customer_name: customerName,
+      customer_email: customerEmail,
+      customer_phone: customerPhone,
+      upi_transaction_id: transactionId || null,
+      note: customerNote || null,
+      amount: Number(checkoutDraft.total || 0),
+      currency: PAYMENT_CONFIG.currency,
+      cart_items: checkoutDraft.items,
+      screenshot_path: filePath,
+      screenshot_filename: screenshot.name,
+      status: 'pending'
+    };
+
+    const { error: insertError } = await sb
+      .from(PAYMENT_CONFIG.submissionTable)
+      .insert(payload);
+
+    if (insertError) throw insertError;
+
+    localStorage.removeItem('ep_checkout_draft');
+    localStorage.removeItem('ep_cart');
+    event.target.reset();
+    hidePreview();
+    showMessage('Thank you. Your payment proof has been submitted successfully and is now in verification stage. Once approved, you will see the status in My Orders.', 'success');
+    renderSummaryAfterSuccess();
+  } catch (error) {
+    const setupHint = error?.message?.toLowerCase().includes('bucket') || error?.message?.toLowerCase().includes('relation')
+      ? ' Create the Supabase bucket and table first using supabase-setup.sql.'
+      : '';
+    showMessage((error.message || 'Something went wrong while uploading payment proof.') + setupHint, 'error');
+  } finally {
+    setLoading(false);
+  }
+}
+
+function renderSummaryAfterSuccess() {
+  checkoutDraft = null;
+  summaryItemsEl.innerHTML = '';
+  summaryTotalEl.textContent = formatInr(0);
+  payablePillEl.textContent = 'Amount: ₹0.00';
+  emptyStateEl.style.display = 'block';
+  emptyStateEl.textContent = 'Your payment is in verification stage. Once it is approved, you will see the updated status in My Orders.';
+  summaryBlockEl.style.display = 'none';
+  verificationPanelEl.style.display = 'block';
+  submitBtnEl.disabled = true;
+}
+
+function setLoading(loading) {
+  submitBtnEl.disabled = loading;
+  submitBtnEl.textContent = loading ? 'Submitting...' : 'Submit Payment Proof';
+}
+
+function showMessage(text, type) {
+  formMessageEl.textContent = text;
+  formMessageEl.className = `message show ${type}`;
+}
+
+function clearMessage() {
+  formMessageEl.textContent = '';
+  formMessageEl.className = 'message';
+}
+
+function formatCurrency(value) {
+  return `$${Number(value).toFixed(2)}`;
+}
+
+function formatInr(value) {
+  return `₹${Number(value).toFixed(2)}`;
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+</script>
+</body>
+</html>

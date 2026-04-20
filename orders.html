@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Orders | Elegance Perfumes</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+:root {
+  --gold: #c9a96e;
+  --gold-light: #ead7b6;
+  --black: #080808;
+  --panel: #131313;
+  --panel-soft: #191919;
+  --white: #f8f5f0;
+  --muted: rgba(248,245,240,0.62);
+  --line: rgba(255,255,255,0.08);
+  --success: #6aab7e;
+  --danger: #d4665a;
+  --warning: #d9b15d;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  min-height: 100vh;
+  color: var(--white);
+  font-family: 'Jost', sans-serif;
+  background:
+    radial-gradient(circle at top left, rgba(201,169,110,0.08), transparent 30%),
+    radial-gradient(circle at bottom right, rgba(201,169,110,0.06), transparent 32%),
+    var(--black);
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.45;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+}
+
+.page {
+  position: relative;
+  z-index: 1;
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 34px 20px 64px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.brand {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 28px;
+  letter-spacing: 0.12em;
+}
+
+.brand span { color: var(--gold); font-style: italic; }
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pill,
+.link-btn,
+.ghost-btn {
+  border-radius: 999px;
+  padding: 12px 16px;
+  font: inherit;
+}
+
+.pill {
+  border: 1px solid rgba(201,169,110,0.22);
+  color: var(--muted);
+}
+
+.link-btn,
+.ghost-btn {
+  text-decoration: none;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: transparent;
+  color: var(--white);
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.link-btn:hover,
+.ghost-btn:hover { border-color: rgba(201,169,110,0.4); color: var(--gold-light); }
+
+.hero,
+.panel {
+  background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.015));
+  border: 1px solid rgba(201,169,110,0.12);
+  border-radius: 24px;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.24);
+  backdrop-filter: blur(10px);
+}
+
+.hero {
+  padding: 28px;
+  margin-bottom: 20px;
+}
+
+.eyebrow {
+  color: var(--gold);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.28em;
+  margin-bottom: 14px;
+}
+
+.title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(38px, 5vw, 56px);
+  line-height: 0.95;
+  margin-bottom: 12px;
+}
+
+.sub {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.8;
+  max-width: 720px;
+}
+
+.panel {
+  padding: 24px;
+}
+
+.toolbar {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) auto;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.toolbar select,
+.toolbar input {
+  width: 100%;
+  border-radius: 16px;
+  border: 1px solid rgba(201,169,110,0.16);
+  background: var(--panel-soft);
+  color: var(--white);
+  padding: 14px 16px;
+  font: inherit;
+  outline: none;
+}
+
+.toolbar select:focus,
+.toolbar input:focus { border-color: var(--gold); }
+
+.message {
+  display: none;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.message.show { display: block; }
+.message.error {
+  background: rgba(212,102,90,0.12);
+  border: 1px solid rgba(212,102,90,0.26);
+  color: #f4cbc6;
+}
+
+.empty {
+  padding: 42px 20px;
+  text-align: center;
+  color: var(--muted);
+  border: 1px dashed rgba(201,169,110,0.18);
+  border-radius: 20px;
+}
+
+.orders-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.order-card {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 18px;
+  border: 1px solid var(--line);
+  background: rgba(255,255,255,0.02);
+  border-radius: 20px;
+  padding: 20px;
+}
+
+.section-label {
+  color: var(--gold);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  margin-bottom: 10px;
+}
+
+.order-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.order-total {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 36px;
+  color: var(--gold-light);
+}
+
+.mini {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.items {
+  display: grid;
+  gap: 10px;
+}
+
+.item-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.item-row:last-child { border-bottom: none; }
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  border: 1px solid transparent;
+}
+
+.status.pending {
+  color: #f3d893;
+  background: rgba(217,177,93,0.12);
+  border-color: rgba(217,177,93,0.22);
+}
+
+.status.approved {
+  color: #d7efde;
+  background: rgba(106,171,126,0.14);
+  border-color: rgba(106,171,126,0.28);
+}
+
+.status.rejected {
+  color: #f4cbc6;
+  background: rgba(212,102,90,0.14);
+  border-color: rgba(212,102,90,0.28);
+}
+
+.detail-stack {
+  display: grid;
+  gap: 10px;
+}
+
+.detail-box {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  background: rgba(255,255,255,0.02);
+}
+
+footer {
+  margin-top: 24px;
+  border-top: 1px solid rgba(201,169,110,0.1);
+  padding: 24px 0 6px;
+  text-align: center;
+  background: rgba(255,255,255,0.02);
+}
+
+.footer-brand {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 28px;
+  letter-spacing: 0.12em;
+  margin-bottom: 8px;
+  color: var(--white);
+}
+
+.footer-copy {
+  color: var(--gold-light);
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 940px) {
+  .toolbar,
+  .order-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .topbar { flex-direction: column; align-items: flex-start; }
+}
+</style>
+</head>
+<body>
+  <div class="page">
+    <div class="topbar">
+      <div class="brand">Elegance <span>Perfumes</span></div>
+      <div class="actions">
+        <div class="pill" id="accountPill">Checking account...</div>
+        <a class="link-btn" href="index.html">Home</a>
+        <a class="link-btn" href="admin.html">Admin Login</a>
+        <button class="ghost-btn" id="logoutBtn" type="button">Logout</button>
+      </div>
+    </div>
+
+    <div class="hero">
+      <div class="eyebrow">Customer Orders</div>
+      <h1 class="title">Track every payment submission from one page.</h1>
+      <p class="sub">
+        Each time you upload payment proof, it appears here with its latest status. After admin approval or rejection, the result updates automatically along with any review note.
+      </p>
+    </div>
+
+    <div class="panel">
+      <div class="toolbar">
+        <select id="statusFilter">
+          <option value="all">All orders</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+        </select>
+        <input id="searchInput" type="text" placeholder="Search by product, transaction ID, or note">
+        <button class="ghost-btn" id="refreshBtn" type="button">Refresh</button>
+      </div>
+
+      <div class="message" id="pageMessage"></div>
+      <div id="ordersContainer" class="orders-grid"></div>
+    </div>
+    <footer>
+      <div class="footer-brand">Elegance Perfumes</div>
+      <div class="footer-copy">Made by Hussain with support from the team · All rights reserved</div>
+    </footer>
+  </div>
+
+<script>
+const SUPABASE_URL = window.APP_CONFIG?.SUPABASE_URL;
+const SUPABASE_ANON_KEY = window.APP_CONFIG?.SUPABASE_ANON_KEY;
+const { createClient } = supabase;
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let currentUser = null;
+let orders = [];
+
+const accountPillEl = document.getElementById('accountPill');
+const ordersContainerEl = document.getElementById('ordersContainer');
+const pageMessageEl = document.getElementById('pageMessage');
+
+document.getElementById('statusFilter').addEventListener('change', renderOrders);
+document.getElementById('searchInput').addEventListener('input', renderOrders);
+document.getElementById('refreshBtn').addEventListener('click', loadOrders);
+document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+
+init();
+
+async function init() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session?.user) {
+    window.location.href = 'login.html';
+    return;
+  }
+
+  currentUser = session.user;
+  const name = currentUser.user_metadata?.full_name || currentUser.email?.split('@')[0] || 'Customer';
+  accountPillEl.textContent = `Signed in as ${name}`;
+  await loadOrders();
+}
+
+async function loadOrders() {
+  clearMessage();
+  ordersContainerEl.innerHTML = '<div class="empty">Loading your orders...</div>';
+
+  const { data, error } = await sb
+    .from('payment_submissions')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    showMessage(error.message || 'Unable to load your previous orders.', 'error');
+    ordersContainerEl.innerHTML = '<div class="empty">Could not load your orders right now.</div>';
+    return;
+  }
+
+  orders = data || [];
+  renderOrders();
+}
+
+function renderOrders() {
+  const statusFilter = document.getElementById('statusFilter').value;
+  const search = document.getElementById('searchInput').value.trim().toLowerCase();
+
+  const filtered = orders.filter(order => {
+    const matchesStatus = statusFilter === 'all' || order.status === statusFilter;
+    const haystack = [
+      order.upi_transaction_id,
+      order.note,
+      order.admin_note,
+      ...(Array.isArray(order.cart_items) ? order.cart_items.map(item => item.name) : [])
+    ].join(' ').toLowerCase();
+    const matchesSearch = !search || haystack.includes(search);
+    return matchesStatus && matchesSearch;
+  });
+
+  if (!filtered.length) {
+    ordersContainerEl.innerHTML = '<div class="empty">No orders match this filter yet.</div>';
+    return;
+  }
+
+  ordersContainerEl.innerHTML = filtered.map(order => `
+    <div class="order-card">
+      <div>
+        <div class="order-head">
+          <div>
+            <div class="section-label">Order Summary</div>
+            <div class="mini">Submitted ${formatDate(order.created_at)}</div>
+          </div>
+          <div class="order-total">${formatInr(order.amount)}</div>
+        </div>
+
+        <div class="items">
+          ${renderItems(order.cart_items)}
+        </div>
+      </div>
+
+      <div class="detail-stack">
+        <div class="detail-box">
+          <div class="section-label">Payment Status</div>
+          <div class="status ${escapeHtml(order.status || 'pending')}">${escapeHtml(order.status || 'pending')}</div>
+          <div class="mini" style="margin-top:10px;">Transaction ID: ${escapeHtml(order.upi_transaction_id || 'Not provided')}</div>
+          <div class="mini">Customer note: ${escapeHtml(order.note || 'None')}</div>
+        </div>
+
+        <div class="detail-box">
+          <div class="section-label">Admin Review</div>
+          <div class="mini">Review note: ${escapeHtml(order.admin_note || 'No admin note yet')}</div>
+          <div class="mini">Reviewed at: ${formatDate(order.reviewed_at) || 'Not reviewed yet'}</div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderItems(items) {
+  if (!Array.isArray(items) || !items.length) {
+    return '<div class="mini">No items found for this order.</div>';
+  }
+
+  return items.map(item => `
+    <div class="item-row">
+      <div>
+        <div>${escapeHtml(item.name)}</div>
+        <div class="mini">Qty ${item.qty}</div>
+      </div>
+      <div>${formatInr((item.price || 0) * (item.qty || 0))}</div>
+    </div>
+  `).join('');
+}
+
+async function handleLogout() {
+  await sb.auth.signOut();
+  window.location.href = 'login.html';
+}
+
+function showMessage(text, type) {
+  pageMessageEl.textContent = text;
+  pageMessageEl.className = `message show ${type}`;
+}
+
+function clearMessage() {
+  pageMessageEl.textContent = '';
+  pageMessageEl.className = 'message';
+}
+
+function formatInr(value) {
+  return `₹${Number(value || 0).toFixed(2)}`;
+}
+
+function formatDate(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleString();
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+</script>
+</body>
+</html>

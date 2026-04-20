@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Review | Elegance Perfumes</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+:root {
+  --gold: #c9a96e;
+  --gold-light: #ead7b6;
+  --gold-dark: #987542;
+  --bg: #070707;
+  --panel: #131313;
+  --panel-soft: #181818;
+  --white: #f8f5f0;
+  --muted: rgba(248,245,240,0.6);
+  --line: rgba(255,255,255,0.08);
+  --success: #6aab7e;
+  --danger: #d4665a;
+  --warning: #d9b15d;
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  min-height: 100vh;
+  font-family: 'Jost', sans-serif;
+  color: var(--white);
+  background:
+    radial-gradient(circle at top left, rgba(201,169,110,0.08), transparent 30%),
+    radial-gradient(circle at bottom right, rgba(201,169,110,0.06), transparent 28%),
+    var(--bg);
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+}
+
+.page {
+  position: relative;
+  z-index: 1;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 34px 20px 64px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.brand {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 28px;
+  letter-spacing: 0.12em;
+}
+
+.brand span { color: var(--gold); font-style: italic; }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  border: 1px solid rgba(201,169,110,0.22);
+  color: var(--muted);
+  padding: 11px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
+.link-btn,
+.ghost-btn,
+.approve-btn,
+.reject-btn {
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  border-radius: 999px;
+  padding: 12px 16px;
+  transition: 0.2s ease;
+}
+
+.link-btn,
+.ghost-btn {
+  background: transparent;
+  color: var(--white);
+  border: 1px solid rgba(255,255,255,0.12);
+}
+
+.link-btn:hover,
+.ghost-btn:hover { border-color: rgba(201,169,110,0.4); color: var(--gold-light); }
+
+.hero {
+  display: grid;
+  grid-template-columns: 1.25fr 0.75fr;
+  gap: 22px;
+  margin-bottom: 22px;
+}
+
+.panel {
+  background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.015));
+  border: 1px solid rgba(201,169,110,0.12);
+  border-radius: 24px;
+  padding: 24px;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.25);
+  backdrop-filter: blur(10px);
+}
+
+.eyebrow {
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 0.28em;
+  font-size: 11px;
+  margin-bottom: 14px;
+}
+
+.title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(40px, 5vw, 58px);
+  line-height: 0.95;
+  margin-bottom: 12px;
+}
+
+.sub {
+  color: var(--muted);
+  line-height: 1.8;
+  font-size: 14px;
+  max-width: 700px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.stat {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px;
+}
+
+.stat-label {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.stat-value {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 36px;
+  color: var(--gold-light);
+}
+
+.toolbar {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) auto;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.toolbar select,
+.toolbar input,
+.note-box {
+  width: 100%;
+  background: var(--panel-soft);
+  border: 1px solid rgba(201,169,110,0.16);
+  color: var(--white);
+  border-radius: 16px;
+  padding: 14px 16px;
+  font: inherit;
+  outline: none;
+}
+
+.toolbar select:focus,
+.toolbar input:focus,
+.note-box:focus { border-color: var(--gold); }
+
+.table-wrap {
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 1100px;
+  background: rgba(255,255,255,0.015);
+}
+
+th,
+td {
+  padding: 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+th {
+  color: var(--gold);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  background: rgba(255,255,255,0.02);
+}
+
+td {
+  font-size: 14px;
+  color: var(--white);
+}
+
+.mini {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+}
+
+.status.pending {
+  color: #f3d893;
+  background: rgba(217,177,93,0.12);
+  border-color: rgba(217,177,93,0.22);
+}
+
+.status.approved {
+  color: #d7efde;
+  background: rgba(106,171,126,0.14);
+  border-color: rgba(106,171,126,0.28);
+}
+
+.status.rejected {
+  color: #f4cbc6;
+  background: rgba(212,102,90,0.14);
+  border-color: rgba(212,102,90,0.28);
+}
+
+.action-stack {
+  display: grid;
+  gap: 10px;
+  min-width: 220px;
+}
+
+.approve-btn {
+  background: linear-gradient(135deg, #75b489, #96cfaa);
+  color: #08130c;
+  font-weight: 600;
+}
+
+.reject-btn {
+  background: linear-gradient(135deg, #d4665a, #e18b81);
+  color: #180705;
+  font-weight: 600;
+}
+
+.approve-btn:hover,
+.reject-btn:hover { transform: translateY(-1px); }
+
+.approve-btn:disabled,
+.reject-btn:disabled,
+.ghost-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.message {
+  display: none;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  line-height: 1.7;
+  font-size: 14px;
+}
+
+.message.show { display: block; }
+.message.error {
+  background: rgba(212,102,90,0.12);
+  border: 1px solid rgba(212,102,90,0.26);
+  color: #f4cbc6;
+}
+
+.message.success {
+  background: rgba(106,171,126,0.12);
+  border: 1px solid rgba(106,171,126,0.26);
+  color: #d6efdd;
+}
+
+.empty {
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.preview-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.75);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  z-index: 30;
+}
+
+.preview-modal.show { display: flex; }
+
+.preview-box {
+  width: min(980px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+  background: #111;
+  border: 1px solid rgba(201,169,110,0.18);
+  border-radius: 26px;
+  padding: 18px;
+}
+
+.preview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.preview-title {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--gold);
+}
+
+.preview-box img {
+  width: 100%;
+  border-radius: 18px;
+  display: block;
+}
+
+footer {
+  margin-top: 24px;
+  border-top: 1px solid rgba(201,169,110,0.1);
+  padding: 24px 0 6px;
+  text-align: center;
+  background: rgba(255,255,255,0.02);
+}
+
+.footer-brand {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 28px;
+  letter-spacing: 0.12em;
+  margin-bottom: 8px;
+  color: var(--white);
+}
+
+.footer-copy {
+  color: var(--gold-light);
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 1100px) {
+  .hero,
+  .toolbar { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 780px) {
+  .stats { grid-template-columns: 1fr; }
+  .topbar { flex-direction: column; align-items: flex-start; }
+}
+</style>
+</head>
+<body>
+  <div class="page">
+    <div class="topbar">
+      <div class="brand">Elegance <span>Perfumes</span></div>
+      <div class="top-actions">
+        <div class="chip" id="adminChip">Checking admin access...</div>
+        <a class="link-btn" href="index.html">Shop</a>
+        <button class="ghost-btn" id="refreshBtn" type="button">Refresh</button>
+        <button class="ghost-btn" id="logoutBtn" type="button">Logout</button>
+      </div>
+    </div>
+
+    <div class="hero">
+      <div class="panel">
+        <div class="eyebrow">Admin Review Desk</div>
+        <h1 class="title">Approve or reject payment proofs in one place.</h1>
+        <p class="sub">
+          This panel reads the `payment_submissions` records, opens the uploaded screenshot from Supabase Storage, and lets you mark each order as approved or rejected with a review note.
+        </p>
+      </div>
+
+      <div class="panel">
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-label">Pending</div>
+            <div class="stat-value" id="pendingCount">0</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Approved</div>
+            <div class="stat-value" id="approvedCount">0</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Rejected</div>
+            <div class="stat-value" id="rejectedCount">0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="toolbar">
+        <select id="statusFilter">
+          <option value="all">All submissions</option>
+          <option value="pending">Pending only</option>
+          <option value="approved">Approved only</option>
+          <option value="rejected">Rejected only</option>
+        </select>
+        <input id="searchInput" type="text" placeholder="Search by customer, email, phone, transaction ID, or product">
+        <button class="ghost-btn" id="reloadBtn" type="button">Reload Data</button>
+      </div>
+
+      <div class="message" id="pageMessage"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Customer</th>
+              <th>Order</th>
+              <th>Payment</th>
+              <th>Proof</th>
+              <th>Review</th>
+            </tr>
+          </thead>
+          <tbody id="submissionsBody">
+            <tr>
+              <td colspan="5" class="empty">Loading submissions...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="preview-modal" id="previewModal">
+    <div class="preview-box">
+      <div class="preview-header">
+        <div class="preview-title" id="previewTitle">Payment Proof</div>
+        <button class="ghost-btn" id="closePreviewBtn" type="button">Close</button>
+      </div>
+      <img id="previewImage" alt="Payment proof preview">
+    </div>
+  </div>
+  <footer>
+    <div class="footer-brand">Elegance Perfumes</div>
+    <div class="footer-copy">Made by Hussain with support from the team · All rights reserved</div>
+  </footer>
+
+<script>
+const { createClient } = supabase;
+const SUPABASE_URL = window.APP_CONFIG?.SUPABASE_URL;
+const SUPABASE_ANON_KEY = window.APP_CONFIG?.SUPABASE_ANON_KEY;
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const ADMIN_CONFIG = {
+  submissionsTable: 'payment_submissions',
+  adminsTable: 'admin_users',
+  storageBucket: 'payment-proofs'
+};
+
+let currentUser = null;
+let isAdmin = false;
+let submissions = [];
+
+const adminChipEl = document.getElementById('adminChip');
+const pendingCountEl = document.getElementById('pendingCount');
+const approvedCountEl = document.getElementById('approvedCount');
+const rejectedCountEl = document.getElementById('rejectedCount');
+const submissionsBodyEl = document.getElementById('submissionsBody');
+const pageMessageEl = document.getElementById('pageMessage');
+const previewModalEl = document.getElementById('previewModal');
+const previewImageEl = document.getElementById('previewImage');
+const previewTitleEl = document.getElementById('previewTitle');
+
+document.getElementById('statusFilter').addEventListener('change', renderTable);
+document.getElementById('searchInput').addEventListener('input', renderTable);
+document.getElementById('reloadBtn').addEventListener('click', loadSubmissions);
+document.getElementById('refreshBtn').addEventListener('click', loadSubmissions);
+document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+document.getElementById('closePreviewBtn').addEventListener('click', closePreview);
+previewModalEl.addEventListener('click', event => {
+  if (event.target === previewModalEl) closePreview();
+});
+
+init();
+
+async function init() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session?.user) {
+    window.location.href = 'login.html';
+    return;
+  }
+
+  currentUser = session.user;
+  adminChipEl.textContent = currentUser.email || 'Signed in';
+  await verifyAdmin();
+  if (!isAdmin) return;
+  await loadSubmissions();
+}
+
+async function verifyAdmin() {
+  const { data, error } = await sb
+    .from(ADMIN_CONFIG.adminsTable)
+    .select('admin_email')
+    .limit(1);
+
+  if (error) {
+    showMessage('Admin access check failed. Make sure you ran the latest SQL setup file.', 'error');
+    submissionsBodyEl.innerHTML = '<tr><td colspan="5" class="empty">Admin access is not configured yet.</td></tr>';
+    return;
+  }
+
+  if (!data?.length) {
+    adminChipEl.textContent = 'Access denied';
+    submissionsBodyEl.innerHTML = '<tr><td colspan="5" class="empty">This account is not in the admin list.</td></tr>';
+    showMessage('Add your email to public.admin_users in Supabase, then refresh this page.', 'error');
+    return;
+  }
+
+  isAdmin = true;
+  adminChipEl.textContent = `Admin: ${currentUser.email}`;
+}
+
+async function loadSubmissions() {
+  if (!isAdmin) return;
+
+  submissionsBodyEl.innerHTML = '<tr><td colspan="5" class="empty">Loading submissions...</td></tr>';
+  clearMessage();
+
+  const { data, error } = await sb
+    .from(ADMIN_CONFIG.submissionsTable)
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    showMessage(error.message || 'Unable to load payment submissions.', 'error');
+    submissionsBodyEl.innerHTML = '<tr><td colspan="5" class="empty">Could not load data.</td></tr>';
+    return;
+  }
+
+  submissions = data || [];
+  updateStats();
+  renderTable();
+}
+
+function updateStats() {
+  const pending = submissions.filter(item => item.status === 'pending').length;
+  const approved = submissions.filter(item => item.status === 'approved').length;
+  const rejected = submissions.filter(item => item.status === 'rejected').length;
+
+  pendingCountEl.textContent = String(pending);
+  approvedCountEl.textContent = String(approved);
+  rejectedCountEl.textContent = String(rejected);
+}
+
+function renderTable() {
+  const statusFilter = document.getElementById('statusFilter').value;
+  const search = document.getElementById('searchInput').value.trim().toLowerCase();
+
+  const filtered = submissions.filter(item => {
+    const matchesStatus = statusFilter === 'all' || item.status === statusFilter;
+    const haystack = [
+      item.customer_name,
+      item.customer_email,
+      item.customer_phone,
+      item.upi_transaction_id,
+      item.note,
+      ...(Array.isArray(item.cart_items) ? item.cart_items.map(cartItem => cartItem.name) : [])
+    ].join(' ').toLowerCase();
+    const matchesSearch = !search || haystack.includes(search);
+    return matchesStatus && matchesSearch;
+  });
+
+  if (!filtered.length) {
+    submissionsBodyEl.innerHTML = '<tr><td colspan="5" class="empty">No submissions match this filter.</td></tr>';
+    return;
+  }
+
+  submissionsBodyEl.innerHTML = filtered.map(item => `
+    <tr>
+      <td>
+        <div>${escapeHtml(item.customer_name || '-')}</div>
+        <div class="mini">${escapeHtml(item.customer_email || '-')}</div>
+        <div class="mini">${escapeHtml(item.customer_phone || '-')}</div>
+      </td>
+      <td>
+        <div><strong>${formatInr(item.amount)}</strong> ${escapeHtml(item.currency || 'INR')}</div>
+        <div class="mini">${renderItems(item.cart_items)}</div>
+        <div class="mini">Created ${formatDate(item.created_at)}</div>
+      </td>
+      <td>
+        <div class="status ${escapeHtml(item.status || 'pending')}">${escapeHtml(item.status || 'pending')}</div>
+        <div class="mini" style="margin-top:10px;">Txn ID: ${escapeHtml(item.upi_transaction_id || 'Not provided')}</div>
+        <div class="mini">Customer note: ${escapeHtml(item.note || 'None')}</div>
+      </td>
+      <td>
+        <button class="ghost-btn" type="button" onclick="openProof('${item.id}')">View Screenshot</button>
+        <div class="mini" style="margin-top:10px;">${escapeHtml(item.screenshot_filename || 'proof')}</div>
+      </td>
+      <td>
+        <div class="action-stack">
+          <textarea class="note-box" id="note-${item.id}" placeholder="Review note">${escapeHtml(item.admin_note || '')}</textarea>
+          <button class="approve-btn" type="button" onclick="updateSubmissionStatus('${item.id}', 'approved')">Approve</button>
+          <button class="reject-btn" type="button" onclick="updateSubmissionStatus('${item.id}', 'rejected')">Reject</button>
+          <div class="mini">Reviewed: ${formatDate(item.reviewed_at) || 'Not yet'}</div>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderItems(items) {
+  if (!Array.isArray(items) || !items.length) return 'No cart items';
+  return items.map(item => `${escapeHtml(item.name)} x ${item.qty}`).join('<br>');
+}
+
+async function openProof(id) {
+  const submission = submissions.find(item => item.id === id);
+  if (!submission?.screenshot_path) {
+    showMessage('No screenshot path found for this submission.', 'error');
+    return;
+  }
+
+  const { data, error } = await sb.storage
+    .from(ADMIN_CONFIG.storageBucket)
+    .createSignedUrl(submission.screenshot_path, 60 * 10);
+
+  if (error || !data?.signedUrl) {
+    showMessage((error && error.message) || 'Unable to open screenshot proof.', 'error');
+    return;
+  }
+
+  previewTitleEl.textContent = `Payment Proof • ${submission.customer_name || 'Customer'}`;
+  previewImageEl.src = data.signedUrl;
+  previewModalEl.classList.add('show');
+}
+
+function closePreview() {
+  previewModalEl.classList.remove('show');
+  previewImageEl.removeAttribute('src');
+}
+
+async function updateSubmissionStatus(id, status) {
+  const noteEl = document.getElementById(`note-${id}`);
+  const adminNote = noteEl ? noteEl.value.trim() : '';
+
+  const buttons = Array.from(document.querySelectorAll(`button[onclick*="${id}"]`));
+  buttons.forEach(button => { button.disabled = true; });
+  clearMessage();
+
+  const { error } = await sb
+    .from(ADMIN_CONFIG.submissionsTable)
+    .update({
+      status,
+      admin_note: adminNote || null,
+      reviewed_at: new Date().toISOString(),
+      reviewed_by: currentUser.id
+    })
+    .eq('id', id);
+
+  buttons.forEach(button => { button.disabled = false; });
+
+  if (error) {
+    showMessage(error.message || `Unable to mark submission as ${status}.`, 'error');
+    return;
+  }
+
+  const entry = submissions.find(item => item.id === id);
+  if (entry) {
+    entry.status = status;
+    entry.admin_note = adminNote || null;
+    entry.reviewed_at = new Date().toISOString();
+    entry.reviewed_by = currentUser.id;
+  }
+
+  updateStats();
+  renderTable();
+  showMessage(`Submission ${status} successfully.`, 'success');
+}
+
+async function handleLogout() {
+  await sb.auth.signOut();
+  window.location.href = 'login.html';
+}
+
+function showMessage(text, type) {
+  pageMessageEl.textContent = text;
+  pageMessageEl.className = `message show ${type}`;
+}
+
+function clearMessage() {
+  pageMessageEl.textContent = '';
+  pageMessageEl.className = 'message';
+}
+
+function formatInr(value) {
+  return `₹${Number(value || 0).toFixed(2)}`;
+}
+
+function formatDate(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleString();
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+window.openProof = openProof;
+window.updateSubmissionStatus = updateSubmissionStatus;
+</script>
+</body>
+</html>
